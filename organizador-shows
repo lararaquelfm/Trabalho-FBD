@@ -42,37 +42,50 @@ CREATE TABLE evento (
 	data_hora_inicio 		TIMESTAMP 		NOT NULL,
 	data_hora_fim 			TIMESTAMP 		NOT NULL,
 	classificacao_etaria	INTEGER 		NOT NULL,
-    CHECK (data_hora_inicio<data_hora_fim)
+    CHECK (data_hora_inicio<data_hora_fim),
+	UNIQUE (id, id_local)
 );
+
 
 CREATE TABLE setor (
 	id 			INTEGER 		PRIMARY KEY,
 	id_local 	INTEGER 		NOT NULL REFERENCES local(id) ON DELETE CASCADE,
 	nome 		VARCHAR(20)		NOT NULL,
 	capacidade 	INTEGER			NOT NULL CHECK (capacidade>0),
-    UNIQUE (id_local, nome)
+    UNIQUE (id_local, nome),
+	UNIQUE (id, id_local)
 );
 
 CREATE TABLE pedido (
 	id 					INTEGER			PRIMARY KEY,	
-	cpf_usuario			CHAR(11) 		NOT NULL REFERENCES usuario(cpf) ON DELETE CASCADE,
+	cpf_usuario			CHAR(11) 		NOT NULL REFERENCES usuario(cpf),
 	valor_total 		NUMERIC(10, 2)	NOT NULL CHECK (valor_total>=0)
+);
+
+CREATE TABLE evento_setor (
+	id_evento 		INTEGER REFERENCES evento(id),
+	id_setor 		INTEGER REFERENCES setor(id),
+	id_local 		INTEGER NOT NULL,
+	capacidade_disp	INTEGER NOT NULL CHECK (capacidade_disp >= 0),
+    PRIMARY KEY (id_evento, id_setor),
+	FOREIGN KEY (id_evento, id_local) REFERENCES evento(id, id_local),
+    FOREIGN KEY (id_setor, id_local) REFERENCES setor(id, id_local)
 );
 
 CREATE TABLE ingresso (
 	id 				INTEGER			PRIMARY KEY,
-	id_evento 		INTEGER			NOT NULL REFERENCES evento(id) ON DELETE CASCADE,
+	id_evento 		INTEGER			NOT NULL REFERENCES evento(id),
+	id_setor        INTEGER NOT NULL,
 	tipo_entrada 	VARCHAR(20)		NOT NULL,
 	numero_assento 	INTEGER,		--NULL se não houver numeração de assento!
 	valor			NUMERIC (10,2)	NOT NULL CHECK (valor>=0),
-    UNIQUE (id_evento, numero_assento)
+    UNIQUE (id_evento, id_setor, numero_assento),
+	FOREIGN KEY (id_evento, id_setor) REFERENCES evento_setor(id_evento, id_setor)
 );
 
 CREATE TABLE pedido_ingresso (
-	id_ingresso	INTEGER			NOT NULL REFERENCES ingresso(id),
-	id_pedido	INTEGER			NOT NULL REFERENCES pedido(id),
-	PRIMARY KEY (id_ingresso, id_pedido),
-    UNIQUE (id_ingresso)
+	id_ingresso	INTEGER			PRIMARY KEY REFERENCES ingresso(id),
+	id_pedido	INTEGER			NOT NULL REFERENCES pedido(id)
 );
 
 CREATE TABLE produto_merch (
@@ -159,18 +172,347 @@ INSERT INTO evento (id, id_local, cnpj_artista, titulo, descricao, data_hora_ini
 (3, 5, '33333333333333', 'SUPERTURNÊ', 'Show de Jão realizado no Colosso em Fortaleza', '2024-04-13 19:00:00', '2024-04-13 23:00:00', 16),
 (4, 8, '44444444444444', 'Espresso Night', 'Uma noite pop com os maiores sucessos da cantora', '2027-04-08 19:30:00', '2027-04-08 23:30:00', 16),
 (5, 9, '55555555555555', 'The Favors Experience', 'Uma apresentação especial de pop rock', '2027-04-22 20:00:00', '2027-04-23 00:00:00', 16),
-(6, 7, '66666666666666', 'Wonder World', 'Uma noite dedicada aos sucessos de Shawn Mendes', '2027-05-05 19:00:00', '2027-05-05 23:00:00', 12),
-(7, 3, '77777777777777', 'HIT ME HARD AND SOFT', 'Uma experiência musical inspirada no álbum de Billie Eilish', '2027-05-20 20:00:00', '2027-05-21 00:00:00', 16),
+(6, 7, '66666666666666', 'Wonder World', 'Uma noite dedicada aos sucessos de Shawn Mendes', '2025-05-05 19:00:00', '2025-05-05 23:00:00', 12),
+(7, 3, '77777777777777', 'HIT ME HARD AND SOFT', 'Uma experiência musical inspirada no álbum de Billie Eilish', '2025-05-20 20:00:00', '2025-05-21 00:00:00', 16),
 (8, 12, '88888888888888', 'Rap no Hangar', 'Uma noite de rap e hip-hop com 1Kilo', '2027-06-02 19:00:00', '2027-06-02 23:00:00', 16),
 (9, 11, '99999999999999', 'Garota Infernal', 'Uma apresentação especial de Carol Biazin', '2027-06-15 20:00:00', '2027-06-16 00:00:00', 16),
-(10, 4, '12345678911111', 'Ensaios da Anitta', 'Uma festa com muito funk e hits do carnaval', '2027-07-03 16:00:00', '2027-07-03 23:00:00', 18),
-(11, 1, '12345678922222', 'Rock in Praia', 'Uma noite de rock com inspiração internacional', '2027-07-18 18:00:00', '2027-07-18 23:00:00', 16),
+(10, 4, '12345678911111', 'Ensaios da Anitta', 'Uma festa com muito funk e hits do carnaval', '2024-07-03 16:00:00', '2024-07-03 23:00:00', 18),
+(11, 1, '12345678922222', 'Rock in Praia', 'Uma noite de rock com inspiração internacional', '2022-07-18 18:00:00', '2022-07-18 23:00:00', 16),
 (12, 3, '12345678933333', 'Together, Together', 'Show de Harry Styles realizado no MorumBIS', '2026-07-17 20:45:00', '2026-07-17 23:30:00', 16);
 
 INSERT INTO produto_merch (id, id_evento, nome, estoque, valor) VALUES
+-- O Grilo
 (1, 1, 'Caneca personalizada', 50, 35.00),
-(2, 1, 'Boné do evento', 40, 45.00),
+(2, 1, 'Adesivo', 40, 5.00),
+-- Venere Vai Venus
 (3, 2, 'Camisa oficial', 100, 70.00),
 (4, 2, 'Broche personalizado', 80, 12.00),
+-- Jão
 (5, 3, 'Adesivo do artista', 200, 5.00),
-(6, 3, 'Chaveiro personalizado', 60, 15.00);
+(6, 3, 'Chaveiro personalizado', 60, 15.00),
+-- Sabrina Carpenter
+(7, 4, 'Camisa Espresso Night', 100, 70.00),
+(8, 4, 'Broche Espresso Night', 80, 12.00),
+-- Favors
+(9, 5, 'Adesivo The Favors', 200, 5.00),
+(10, 5, 'Chaveiro The Favors', 60, 15.00),
+-- Shawn Mendes
+(11, 6, 'Caneca Wonder World', 50, 35.00),
+(12, 6, 'Boné Wonder World', 40, 45.00),
+-- Billie Eilish
+(13, 7, 'Camisa HIT ME HARD AND SOFT', 100, 70.00),
+(14, 7, 'Chaveiro HIT ME HARD AND SOFT', 60, 15.00);
+
+INSERT INTO setor (id, id_local, nome, capacidade) VALUES
+(1, 1, 'Pista', 3500),
+(2, 1, 'Camarote', 1500),
+(3, 3, 'Pista', 21000),
+(4, 3, 'Camarote', 9000),
+(5, 4, 'Pista', 7000),
+(6, 4, 'Camarote', 3000),
+(7, 5, 'Pista', 7000),
+(8, 5, 'Camarote', 3000),
+(9, 7, 'Pista', 45500),
+(10, 7, 'Camarote', 19500),
+(11, 8, 'Pista', 14000),
+(12, 8, 'Camarote', 6000),
+(13, 9, 'Pista', 350),
+(14, 9, 'Camarote', 150),
+(15, 10, 'Pista', 700),
+(16, 10, 'Camarote', 300),
+(17, 11, 'Pista', 490),
+(18, 11, 'Camarote', 210),
+(19, 12, 'Pista', 4900),
+(20, 12, 'Camarote', 2100),
+(21, 13, 'Pista', 700),
+(22, 13, 'Camarote', 300);
+
+INSERT INTO evento_setor (id_evento, id_setor, id_local, capacidade_disp) VALUES
+(1, 21, 13, 700),
+(1, 22, 13, 300),
+(2, 15, 10, 700),
+(2, 16, 10, 300),
+(3, 7, 5, 7000),
+(3, 8, 5, 3000),
+(4, 11, 8, 14000),
+(4, 12, 8, 6000),
+(5, 13, 9, 350),
+(5, 14, 9, 150),
+(6, 9, 7, 45500),
+(6, 10, 7, 19500),
+(7, 3, 3, 21000),
+(7, 4, 3, 9000),
+(8, 19, 12, 4900),
+(8, 20, 12, 2100),
+(9, 17, 11, 490),
+(9, 18, 11, 210),
+(10, 5, 4, 7000),
+(10, 6, 4, 3000),
+(11, 1, 1, 3500),
+(11, 2, 1, 1500),
+(12, 3, 3, 21000),
+(12, 4, 3, 9000);
+
+INSERT INTO pedido (id, cpf_usuario, valor_total) VALUES
+(1, '11111111111', 200.00),
+(2, '22222222222', 184.00),
+(3, '33333333333', 120.00),
+(4, '44444444444', 202.00),
+(5, '55555555555', 100.00),
+(6, '66666666666', 265.00),
+(7, '77777777777', 230.00),
+(8, '88888888888', 45.00);
+
+INSERT INTO ingresso (id, id_evento, id_setor, tipo_entrada, numero_assento, valor) VALUES
+(1, 1, 21, 'Inteira', NULL, 80.00),
+(2, 2, 15, 'Inteira', NULL, 90.00),
+(3, 3, 7, 'Meia-entrada', NULL, 100.00),
+(4, 4, 11, 'Inteira', NULL, 120.00),
+(5, 5, 13, 'Inteira', NULL, 70.00),
+(6, 6, 9, 'Inteira', NULL, 150.00),
+(7, 7, 3, 'Inteira', NULL, 130.00),
+(8, 8, 19, 'Meia-entrada', NULL, 45.00),
+(9, 1, 21, 'Inteira', NULL, 80.00);
+
+
+INSERT INTO pedido_ingresso (id_ingresso, id_pedido) VALUES
+(1, 1),
+(2, 2),
+(3, 3),
+(4, 4),
+(5, 5),
+(6, 6),
+(7, 7),
+(8, 8),
+(9, 1);
+
+INSERT INTO pedido_merch (id_pedido, id_produto_merch, quantidade) VALUES
+(1, 1, 1),
+(1, 2, 1),
+(2, 3, 1),
+(2, 4, 2),
+(3, 5, 1),
+(3, 6, 1),
+(4, 7, 1),
+(4, 8, 1),
+(5, 9, 3),
+(5, 10, 1),
+(6, 11, 2),
+(6, 12, 1),
+(7, 13, 1),
+(7, 14, 2);
+
+
+-- PARTE C
+
+-- Item 1 (Filtro por intervalo)
+-- Quais shows foram realizados entre 2022 e 2026 (contendo)
+SELECT id, titulo, data_hora_inicio FROM evento 
+WHERE data_hora_inicio BETWEEN '2022-01-01' AND '2026-12-31 23:59:59';
+-- 7 linhas
+-- id	titulo	                    data_hora_inicio
+-- 1	Você não sabe de nada	    2026-08-16 19:00:00
+-- 3	SUPERTURNÊ	                2024-04-13 19:00:00
+-- 6	Wonder World	            2025-05-05 19:00:00
+-- 7	HIT ME HARD AND SOFT	    2025-05-20 20:00:00
+-- 10	Ensaios da Anitta	        2024-07-03 16:00:00
+-- 11	Rock in Praia	            2022-07-18 18:00:00
+-- 12	Together, Together	        2026-07-17 20:45:00
+
+-- Item 2 (Filtro de texto)
+-- Quais usuarios começam com T?
+SELECT nome FROM usuario
+WHERE nome LIKE 'T%';
+-- 2 linhas
+-- nome
+-- Thayná Guimarães 
+-- Thays Guimarães
+
+
+-- Item 3 (UNION, INTERSECT ou EXECEPT)
+-- Quais artistas são os artistas principais de um show e também são artistas coadjuvante de outro show?
+-- ou "quais artistas influenciam outros artistas e também são influenciados por outros?"
+SELECT nome_artistico
+FROM artista JOIN influencia_artista ON artista.cnpj=influencia_artista.cnpj_artista_principal
+INTERSECT
+SELECT nome_artistico
+FROM artista JOIN influencia_artista ON artista.cnpj=influencia_artista.cnpj_artista_coadjuvante;
+-- 2 linhas
+-- nome_artistico
+-- Shawn Mendes
+-- Harry Styles
+
+-- Quais artistas são artistas principais de algum show, mas nunca são/foram artistas coadjuvantes?
+-- ou "quais artistas influenciam outros artistas, mas nunca são influenciados por nenhum?"
+SELECT nome_artistico
+FROM artista JOIN influencia_artista ON artista.cnpj=influencia_artista.cnpj_artista_principal
+EXCEPT
+SELECT nome_artistico
+FROM artista JOIN influencia_artista ON artista.cnpj=influencia_artista.cnpj_artista_coadjuvante;
+-- 2 linhas
+-- nome_artistico
+-- Jão
+-- O Grilo
+
+
+-- Item 4 (Função agregada)
+-- Qual o valor médio dos pedidos?
+SELECT AVG(valor_total) AS valor_medio 
+FROM pedido;
+-- 1 linha
+-- valor_medio
+-- 168.2500000000000000
+
+
+-- Item 5 (GROUP BY)
+-- Quantos eventos aconteceram em cada local?
+SELECT nome, COUNT(*) AS qtdd_eventos 
+FROM evento JOIN local ON evento.id_local=local.id
+GROUP BY nome;
+-- 11 linhas
+-- nome	                qtdd_eventos
+-- Colosso	                1
+-- Casa Rockambole	        1
+-- Teatro Guaira	        1
+-- Mané Garrincha	        1
+-- Hangar	                1
+-- Ginásio do Ibirapuera	1
+-- Santa Praia	            1
+-- Valentina Club	        1
+-- Vitraux Club	            1
+-- MorumBIS	                2
+-- Castelão	                1
+
+
+-- Item 6 (HAVING)
+-- Quais estados recebem mais de 2 eventos?
+SELECT estado, COUNT(*) AS qtdd_eventos
+FROM local JOIN evento ON local.id=evento.id_local
+GROUP BY estado
+HAVING COUNT(*)>2;
+-- 2 linhas
+-- estado	qtdd_eventos
+-- CE	        4
+-- SP	        4
+
+
+-- Item 7 (IN ou NOT IN)
+-- Quais usuarios nunca compraram ingressos?
+SELECT nome AS nao_comprador FROM usuario
+EXCEPT
+SELECT nome AS comprador
+FROM usuario JOIN pedido ON usuario.cpf=pedido.cpf_usuario
+WHERE pedido.id IN (SELECT id_pedido FROM pedido_ingresso);
+-- ou 
+SELECT nome
+FROM usuario
+WHERE cpf NOT IN (
+    SELECT cpf_usuario
+    FROM pedido
+    WHERE id IN (SELECT id_pedido FROM pedido_ingresso)
+);
+-- 4 linhas
+-- nao_comprador
+-- Kauã Guimarães 
+-- Mariana Fiuza
+-- Thays Guimarães 
+-- Gerardo Atayde
+
+
+-- Item 8 (Subconsulta correlacionada ou EXISTS)
+-- Quais produtos de merch custam mais que a média dos produtos do próprio evento?
+SELECT p.nome, p.valor, evento.titulo 
+FROM produto_merch p JOIN evento ON p.id_evento=evento.id
+WHERE (valor> (SELECT AVG(valor) AS media
+                FROM produto_merch p2
+                WHERE p.id_evento=p2.id_evento)
+);
+-- 7 linhas 
+-- nome	                        valor	titulo
+-- Caneca personalizada	        35.00	Você não sabe de nada
+-- Camisa oficial	            70.00	Noite Venus
+-- Chaveiro personalizado	    15.00	SUPERTURNÊ
+-- Camisa Espresso Night	    70.00	Espresso Night
+-- Chaveiro The Favors	        15.00	The Favors Experience
+-- Boné Wonder World	        45.00	Wonder World
+-- Camisa HIT ME HARD AND SOFT	70.00	HIT ME HARD AND SOFT
+
+
+-- Item 9 (INNER JOIN)
+-- Quem fez cada pedido e qual ingresso foi comprado nele?
+SELECT nome, id_ingresso
+FROM usuario INNER JOIN pedido ON pedido.cpf_usuario=usuario.cpf 
+             INNER JOIN pedido_ingresso ON pedido_ingresso.id_pedido=pedido.id;
+-- 9 linhas
+-- nome	            id_ingresso
+-- Lara Macêdo	        1
+-- Thayná Guimarães	    2
+-- Beatriz Sousa	    3
+-- Isabella Lelis	    4
+-- Estefhany de Sousa	5
+-- Arthur Rodrigues	    6
+-- Iuri Bessa	        7
+-- Yhásnim Saraiva	    8
+-- Lara Macêdo	        9
+
+-- Item 10 (LEFT ou RIGHT JOIN)
+-- Quais eventos não têm nenhum produto de merch cadastrado?
+SELECT titulo, produto_merch.id AS produtos
+FROM evento LEFT JOIN produto_merch ON produto_merch.id_evento=evento.id
+WHERE produto_merch.id IS NULL;
+-- 5 linhas
+-- titulo	            produtos
+-- Rock in Praia	    (NULL)
+-- Together, Together	(NULL)
+-- Ensaios da Anitta	(NULL)
+-- Rap no Hangar	    (NULL)
+-- Garota Infernal	    (NULL)
+
+
+-- Item 11 (CREATE VIEW)
+-- Quais eventos acontecem em Fortaleza e em qual local?
+CREATE VIEW vw_eventos_local AS
+SELECT titulo, nome AS nome_local, cidade
+FROM evento JOIN local ON evento.id_local=local.id;
+
+SELECT titulo, nome_local
+FROM vw_eventos_local
+WHERE cidade = 'Fortaleza';
+-- 4 linhas
+-- titulo	                nome_local
+-- Você não sabe de nada	Valentina Club
+-- SUPERTURNÊ	            Colosso
+-- Ensaios da Anitta	    Castelão
+-- Rock in Praia	        Santa Praia
+
+
+-- Item 12 (TRIGGER)
+-- Regra: Um local não pode ter dois eventos com horários sobrepostos.
+CREATE OR REPLACE FUNCTION verificar_conflito_evento()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM evento e
+        WHERE e.id_local = NEW.id_local
+          AND e.id <> NEW.id
+          AND NEW.data_hora_inicio < e.data_hora_fim
+          AND NEW.data_hora_fim > e.data_hora_inicio
+    ) THEN
+        RAISE EXCEPTION
+            'Já existe um evento nesse local nesse horário!';
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trigger_verificar_conflito_evento
+BEFORE INSERT OR UPDATE ON evento
+FOR EACH ROW
+EXECUTE FUNCTION verificar_conflito_evento();
+
+-- Teste: o MorumBIS (local 3) já tem o evento 7 em 20/05/2025, das 20h às 00h.
+-- INSERT INTO evento (id, id_local, cnpj_artista, titulo, descricao, data_hora_inicio, data_hora_fim, classificacao_etaria) VALUES 
+-- (13, 3, '77777777777777', 'Show Teste', 'Conflito de horário', '2025-05-20 19:00:00', '2025-05-20 23:00:00', 16);
+-- Resultado: ERROR: Já existe um evento nesse local nesse horário!
